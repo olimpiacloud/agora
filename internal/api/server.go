@@ -280,6 +280,19 @@ func (s *Server) routes() {
 		}
 		writeJSON(w, 200, ws)
 	}))
+	m.HandleFunc("GET /v1/workspaces/{id}/a11y", s.ws(func(w http.ResponseWriter, r *http.Request, p *Principal, id string) {
+		if err := need(p, "desktop"); err != nil {
+			writeErr(w, err)
+			return
+		}
+		maxText, _ := strconv.Atoi(r.URL.Query().Get("max_text"))
+		snap, err := s.m.DesktopSnapshot(r.Context(), id, p.CursorID(), maxText)
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"snapshot": snap})
+	}))
 	m.HandleFunc("POST /v1/workspaces/{id}/windows/{win}", s.ws(func(w http.ResponseWriter, r *http.Request, p *Principal, id string) {
 		win, _ := strconv.ParseUint(r.PathValue("win"), 10, 32)
 		var req core.WindowReq

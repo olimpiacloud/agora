@@ -39,13 +39,15 @@ Los resultados de las acciones del navegador son texto: `done. now visible:` seg
 
 ## Escritorio (`desktop`) [#desktop-desktop]
 
-Estas usan el puntero y el teclado MPX propios del cursor.
+Estas usan el puntero y el teclado MPX propios del cursor, o el árbol de accesibilidad de las apps.
 
 | Herramienta | Descripción |
 | --- | --- |
 | `desktop_screenshot` | El escritorio, una `window` o una región (`x`, `y`, `w`, `h`, en píxeles del escritorio). Por defecto usa `max_width` 1024 y JPEG con `quality` 60. Después, `desktop_click`, `desktop_move`, `desktop_drag` y `desktop_scroll` toman posiciones de esa imagen y Agora las traduce al escritorio. |
+| `desktop_snapshot` | Vista de accesibilidad de las apps lanzadas con `desktop_launch` (GTK, Qt, Electron): ventanas, elementos interactivos con refs `[dN]`, roles, nombres, valores, estados y cajas en píxeles del escritorio, más los textos visibles. Las refs son de tu cursor. Las ventanas marcadas `no reliable geometry` (GTK 4 no informa posiciones) se usan solo por ref. |
 | `desktop_windows` | Ventanas de nivel superior: id, título, clase, geometría. |
-| `desktop_click` | Hace clic en coordenadas de pantalla. Le da foco a la ventana que está debajo y la trae al frente. |
+| `desktop_click` | Hace clic en un elemento por `ref` de `desktop_snapshot` (su acción de accesibilidad, o un clic con el puntero en su centro), o en coordenadas de pantalla. Los clics con el puntero le dan foco a la ventana que está debajo y la traen al frente. |
+| `desktop_fill` | Reemplaza el texto de un campo editable por `ref`, mediante accesibilidad. |
 | `desktop_move` | Mueve el puntero (hover). |
 | `desktop_drag` | Arrastra con el botón izquierdo. |
 | `desktop_scroll` | Scrollea en pasos de rueda en una posición. |

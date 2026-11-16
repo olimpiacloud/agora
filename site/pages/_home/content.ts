@@ -60,7 +60,7 @@ export const home = {
         src: "/arte/home.webp",
         alt: "Illustration: a colonnaded agora with market stalls, browser windows and cursors",
         quote: "Many cursors, one desktop.",
-        caption: "MCP server · 52 tools",
+        caption: "MCP server · 54 tools",
       },
     },
     features: {
@@ -122,7 +122,7 @@ export const home = {
         src: "/arte/home.webp",
         alt: "Ilustración: un ágora con columnas, puestos de mercado, ventanas de navegador y cursores",
         quote: "Muchos cursores, un escritorio.",
-        caption: "Servidor MCP · 52 herramientas",
+        caption: "Servidor MCP · 54 herramientas",
       },
     },
     features: {

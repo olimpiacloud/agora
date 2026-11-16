@@ -40,13 +40,15 @@ Results of browser actions are text: `done. now visible:` followed by the visibl
 
 ## Desktop (`desktop`)
 
-These use the cursor's own MPX pointer and keyboard.
+These use the cursor's own MPX pointer and keyboard, or the apps' accessibility tree.
 
 | Tool | Description |
 | --- | --- |
 | `desktop_screenshot` | Desktop, one `window` or a region (`x`, `y`, `w`, `h`, in desktop pixels). Defaults to `max_width` 1024 and JPEG `quality` 60. Afterwards `desktop_click`, `desktop_move`, `desktop_drag` and `desktop_scroll` take positions in that image and Agora maps them to the desktop. |
+| `desktop_snapshot` | Accessibility view of the apps started with `desktop_launch` (GTK, Qt, Electron): windows, interactive elements with refs `[dN]`, roles, names, values, states and boxes in desktop pixels, plus visible labels. Refs belong to your cursor. Windows marked `no reliable geometry` (GTK 4 reports no positions) are used by ref only. |
 | `desktop_windows` | Top-level windows: id, title, class, geometry. |
-| `desktop_click` | Click at screen coordinates. Focuses and raises the window under it. |
+| `desktop_click` | Click an element by `ref` from `desktop_snapshot` (its accessibility action, or a pointer click at its center), or at screen coordinates. Pointer clicks focus and raise the window under them. |
+| `desktop_fill` | Replace the text of an editable field by `ref`, through accessibility. |
 | `desktop_move` | Move the pointer (hover). |
 | `desktop_drag` | Drag with the left button. |
 | `desktop_scroll` | Scroll in notches at a position. |

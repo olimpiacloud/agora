@@ -196,9 +196,41 @@ func tools() []Tool {
 				s.setShot("ws:"+ws, nil)
 				return s.call(ctx, "GET", "/v1/workspaces/"+ws+"/windows", nil)
 			}},
-		{Name: "desktop_click", Desc: "Click with your own pointer at x,y. Focuses and raises the window under it. " + deskCoords, Props: with(map[string]any{"x": num("x"), "y": num("y"), "button": num("1 left, 2 middle, 3 right"), "count": num("clicks (2 = double)")}), Required: []string{"x", "y"},
+		{Name: "desktop_snapshot", Desc: "Semantic view of the desktop apps through accessibility (GTK, Qt, Electron started with desktop_launch): windows, interactive elements with refs [dN], roles, names, values and states, plus visible labels. Use refs with desktop_click/desktop_fill. Boxes @x,y wxh are desktop pixels: after this call desktop_click/move/drag/scroll take desktop pixels until the next desktop_screenshot. Web pages in the Agora browser are read with browser_snapshot.", Props: with(map[string]any{"max_text": num("Max label text chars (default 3000)")}),
 			Run: func(ctx context.Context, s *Server, a Args) ([]content, error) {
+				ws, err := s.wsArg(a)
+				if err != nil {
+					return nil, err
+				}
+				var out map[string]any
+				if err := s.c.Do(ctx, "GET", "/v1/workspaces/"+ws+"/a11y"+q("max_text", fmt.Sprint(int(a.N("max_text")))), nil, &out); err != nil {
+					return nil, err
+				}
+				s.setShot("ws:"+ws, nil)
+				snap, _ := out["snapshot"].(string)
+				return text(snap), nil
+			}},
+		{Name: "desktop_click", Desc: "Click an element by ref from desktop_snapshot (runs its accessibility action, or clicks its center with your pointer), or click with your own pointer at x,y. Pointer clicks focus and raise the window under them. " + deskCoords, Props: with(map[string]any{"ref": str("Element ref from desktop_snapshot"), "x": num("x"), "y": num("y"), "button": num("1 left, 2 middle, 3 right"), "count": num("clicks (2 = double)")}),
+			Run: func(ctx context.Context, s *Server, a Args) ([]content, error) {
+				if a.S("ref") != "" {
+					ws, err := s.wsArg(a)
+					if err != nil {
+						return nil, err
+					}
+					return s.call(ctx, "POST", "/v1/workspaces/"+ws+"/input", map[string]any{"action": "click", "ref": a.S("ref"), "button": a.N("button"), "count": a.N("count")})
+				}
+				if _, ok := a["x"]; !ok {
+					return nil, fmt.Errorf("ref or x,y is required")
+				}
 				return s.input(ctx, a, map[string]any{"action": "click", "x": a.N("x"), "y": a.N("y"), "button": a.N("button"), "count": a.N("count")})
+			}},
+		{Name: "desktop_fill", Desc: "Replace the text of an editable field by ref from desktop_snapshot, through accessibility (no focus or keyboard needed).", Props: with(map[string]any{"ref": str("Element ref from desktop_snapshot"), "text": str("New text")}), Required: []string{"ref", "text"},
+			Run: func(ctx context.Context, s *Server, a Args) ([]content, error) {
+				ws, err := s.wsArg(a)
+				if err != nil {
+					return nil, err
+				}
+				return s.call(ctx, "POST", "/v1/workspaces/"+ws+"/input", map[string]any{"action": "fill", "ref": a.S("ref"), "text": a.S("text")})
 			}},
 		{Name: "desktop_move", Desc: "Move your pointer (hover). " + deskCoords, Props: with(map[string]any{"x": num("x"), "y": num("y")}), Required: []string{"x", "y"},
 			Run: func(ctx context.Context, s *Server, a Args) ([]content, error) {

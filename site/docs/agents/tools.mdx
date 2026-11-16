@@ -11,7 +11,7 @@ sidebar:
 | Family | Group in `AGORA_TOOLS` | Use it for |
 | --- | --- | --- |
 | `browser_*` | `browser`, `browserx` | Web pages, through semantic refs over CDP. |
-| `desktop_*`, `control_surface` | `desktop` | Any X11 app, with pixels and your own mouse and keyboard. |
+| `desktop_*`, `control_surface` | `desktop` | Any X11 app: accessibility refs for GTK, Qt and Electron, and pixels with your own mouse and keyboard for the rest. |
 | `cursor_*` (spawn and control) | `spawn` | Subagents: create, wait, message, cancel. |
 | `cursor_status`, `cursor_report`, `cursor_complete`, `cursor_fail`, `cursor_inbox` | `self` (always on) | Your own status, progress and result. |
 | `board_read`, `board_post` | `self` | Coordination with sibling agents. |
@@ -38,7 +38,7 @@ For UI work, use `browser_audit` once instead of many screenshots: it checks ove
 Use `desktop_*` tools for anything that is not a web page. They use your cursor's own MPX pointer and keyboard, so two agents can type into two windows at the same time.
 
 1. `desktop_launch` starts a program as the unprivileged apps user, with `DISPLAY` set. `restore: true` relaunches it when the workspace resumes.
-2. Take one `desktop_screenshot` to orient. It is a 1024 px JPEG by default, and `desktop_click`, `desktop_move`, `desktop_drag` and `desktop_scroll` take positions in your last screenshot as they are: Agora maps them to the desktop. `desktop_windows` lists windows with their ids and geometry.
+2. Call `desktop_snapshot` first: for GTK, Qt and Electron programs it lists the windows and their elements with refs (`[d3] push button "Save"`), and `desktop_click` with `ref` and `desktop_fill` act on them without coordinates. Refs belong to your cursor; take a new snapshot when one is stale. For apps without accessibility, take one `desktop_screenshot` to orient. It is a 1024 px JPEG by default, and `desktop_click`, `desktop_move`, `desktop_drag` and `desktop_scroll` take positions in your last screenshot as they are: Agora maps them to the desktop. `desktop_windows` lists windows with their ids and geometry.
 3. Act with `desktop_click`, `desktop_type`, `desktop_key`, `desktop_scroll` and `desktop_drag`. `desktop_window` raises, moves, resizes or closes a window.
 4. `desktop_clipboard` gets or sets the clipboard.
 

@@ -68,6 +68,7 @@ type Runtime struct {
 	offsets    map[string][3]int
 	opening    int
 	netns      *exec.Cmd
+	ax         a11yState
 }
 
 func (m *Manager) runtime(id string) *Runtime {
@@ -682,6 +683,7 @@ func (r *Runtime) allPids() []int {
 		roots = append(roots, pid)
 	}
 	r.mu.Unlock()
+	roots = append(roots, r.a11yPids()...)
 	r.brMu.Lock()
 	if r.browser != nil {
 		roots = append(roots, r.browser.Pid())
@@ -813,6 +815,7 @@ func (r *Runtime) shutdown(ctx context.Context) {
 			syscall.Kill(-p.Pid, syscall.SIGKILL)
 		}
 	}
+	r.stopA11y()
 	r.releaseSeats(0)
 	r.mu.Lock()
 	eng, clip, core, wm, d := r.engine, r.clip, r.core, r.wm, r.display

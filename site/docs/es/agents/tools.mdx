@@ -13,7 +13,7 @@ sidebar:
 | Familia | Grupo en `AGORA_TOOLS` | Para qué usarla |
 | --- | --- | --- |
 | `browser_*` | `browser`, `browserx` | Páginas web, mediante refs semánticas sobre CDP. |
-| `desktop_*`, `control_surface` | `desktop` | Cualquier app X11, con píxeles y tu propio mouse y teclado. |
+| `desktop_*`, `control_surface` | `desktop` | Cualquier app X11: refs de accesibilidad para GTK, Qt y Electron, y píxeles con tu propio mouse y teclado para el resto. |
 | `cursor_*` (crear y controlar) | `spawn` | Subagentes: crear, esperar, mandar mensajes, cancelar. |
 | `cursor_status`, `cursor_report`, `cursor_complete`, `cursor_fail`, `cursor_inbox` | `self` (siempre activo) | Tu propio estado, progreso y resultado. |
 | `board_read`, `board_post` | `self` | Coordinación con agentes hermanos. |
@@ -40,7 +40,7 @@ Para trabajo de UI, usá `browser_audit` una vez en lugar de muchas capturas: re
 Usá las herramientas `desktop_*` para todo lo que no sea una página web. Usan el puntero MPX y el teclado propios de tu cursor, así que dos agentes pueden escribir en dos ventanas al mismo tiempo.
 
 1. `desktop_launch` arranca un programa como el usuario de apps sin privilegios, con `DISPLAY` configurado. `restore: true` lo vuelve a lanzar cuando se reanuda el workspace.
-2. Sacá un `desktop_screenshot` para orientarte. Por defecto es un JPEG de 1024 px, y `desktop_click`, `desktop_move`, `desktop_drag` y `desktop_scroll` toman las posiciones de tu última captura tal cual: Agora las traduce al escritorio. `desktop_windows` lista las ventanas con sus ids y geometría.
+2. Llamá primero a `desktop_snapshot`: para programas GTK, Qt y Electron lista las ventanas y sus elementos con refs (`[d3] push button "Save"`), y `desktop_click` con `ref` y `desktop_fill` actúan sobre ellos sin coordenadas. Las refs son de tu cursor; sacá un snapshot nuevo cuando una quede vieja. Para apps sin accesibilidad, sacá un `desktop_screenshot` para orientarte. Por defecto es un JPEG de 1024 px, y `desktop_click`, `desktop_move`, `desktop_drag` y `desktop_scroll` toman las posiciones de tu última captura tal cual: Agora las traduce al escritorio. `desktop_windows` lista las ventanas con sus ids y geometría.
 3. Actuá con `desktop_click`, `desktop_type`, `desktop_key`, `desktop_scroll` y `desktop_drag`. `desktop_window` trae al frente, mueve, redimensiona o cierra una ventana.
 4. `desktop_clipboard` lee o escribe el portapapeles.
 

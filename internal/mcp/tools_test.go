@@ -197,6 +197,36 @@ func TestDesktopMappingClearedByWindows(t *testing.T) {
 	}
 }
 
+func TestDesktopSnapshotAndRefs(t *testing.T) {
+	s, last := fakeServer(t, func(path string, b map[string]any) any {
+		if strings.HasSuffix(path, "/a11y") {
+			return map[string]any{"snapshot": "[d1] push button \"OK\" @10,10 50x20"}
+		}
+		return map[string]any{"ok": true}
+	})
+	s.setShot("ws:w", &shotMap{sx: 2, sy: 2})
+	out := runTool(t, s, "desktop_snapshot", Args{"workspace": "w"})
+	if len(out) != 1 || !strings.Contains(out[0].Text, "[d1]") {
+		t.Fatalf("snapshot text: %v", out)
+	}
+	runTool(t, s, "desktop_click", Args{"workspace": "w", "x": 10.0, "y": 10.0})
+	if b := last(); b["x"] != 10.0 {
+		t.Fatalf("snapshot boxes are desktop pixels, mapping must be cleared: %v", b)
+	}
+	s.setShot("ws:w", &shotMap{sx: 2, sy: 2})
+	runTool(t, s, "desktop_click", Args{"workspace": "w", "ref": "d1"})
+	if b := last(); b["ref"] != "d1" || b["x"] != nil {
+		t.Fatalf("click by ref: %v", b)
+	}
+	runTool(t, s, "desktop_fill", Args{"workspace": "w", "ref": "d2", "text": "hi"})
+	if b := last(); b["action"] != "fill" || b["ref"] != "d2" || b["text"] != "hi" {
+		t.Fatalf("fill: %v", b)
+	}
+	if _, err := s.byName["desktop_click"].Run(context.Background(), s, Args{"workspace": "w"}); err == nil {
+		t.Fatal("click without ref or coordinates must fail")
+	}
+}
+
 func TestEvalResultCapped(t *testing.T) {
 	big := strings.Repeat("é", 40<<10)
 	s, _ := fakeServer(t, func(path string, b map[string]any) any { return map[string]any{"ok": true, "value": big} })

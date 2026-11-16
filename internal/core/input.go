@@ -26,6 +26,7 @@ type InputReq struct {
 	DX      int    `json:"dx,omitempty"`
 	DY      int    `json:"dy,omitempty"`
 	Window  uint32 `json:"window,omitempty"`
+	Ref     string `json:"ref,omitempty"`
 	NoRaise bool   `json:"no_raise,omitempty"`
 	DelayMs int    `json:"delay_ms,omitempty"`
 }
@@ -80,28 +81,30 @@ func (m *Manager) noteAction(c *Cursor, ws, action string, x, y int, data map[st
 }
 
 func (m *Manager) DesktopInput(ctx context.Context, ws, cursorID string, req InputReq) (map[string]any, error) {
-	c, err := m.actor(cursorID, "desktop")
+	c, r, err := m.desktopActor(ctx, ws, cursorID)
 	if err != nil {
 		return nil, err
 	}
-	if c != nil && c.Workspace != ws {
-		return nil, fmt.Errorf("%w: cursor belongs to workspace %s", ErrForbidden, c.Workspace)
-	}
-	r, err := m.ensureRuntime(ctx, ws, true)
-	if err != nil {
-		return nil, err
-	}
-	r.touch()
 	r.mu.Lock()
 	d, wm := r.display, r.wm
 	r.mu.Unlock()
 	if d == nil {
 		return nil, errors.New("workspace has no display (headless)")
 	}
-	var seat *x11.Seat
 	holder, prio := "admin", PrioAdmin
 	if c != nil {
 		holder, prio = c.ID, PrioAgent
+	}
+	if req.Action == "fill" && req.Ref == "" {
+		return nil, errors.New("fill needs a ref from desktop_snapshot")
+	}
+	if req.Ref != "" {
+		if res, done, err := m.refInput(ctx, r, ws, c, holder, prio, &req); done {
+			return res, err
+		}
+	}
+	var seat *x11.Seat
+	if c != nil {
 		seat, err = r.seatFor(c.ID)
 	} else {
 		r.mu.Lock()

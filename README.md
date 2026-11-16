@@ -14,11 +14,11 @@ Agora gives AI agents a real Linux computer, with Chromium, X11 apps and a termi
 
 - **Cursors, not containers.** Five agents share one desktop and one browser, each with its own windows, its own MPX pointer and keyboard, and its own token. Permissions can only narrow when an agent spawns a subagent. Pause, cancel (cascading), wait, messaging and a shared board with claims (so parallel subagents do not repeat each other's work) are built in.
 - **Truly concurrent input.** Two agents type into two windows at the same time without mixing keys. In Chromium, input goes per tab over CDP, with no OS focus at all.
-- **Semantic and visual control.** A compact snapshot with refs (`[e3] button "Sign in"`) for pages, and after each action only what changed. Clicks by ref or coordinates, fill, select, upload, downloads, dialogs, drag, eval, device emulation, and a built-in UI audit. Pixel control for any X11 app.
+- **Semantic and visual control.** A compact snapshot with refs (`[e3] button "Sign in"`) for pages, and after each action only what changed. Clicks by ref or coordinates, fill, select, upload, downloads, dialogs, drag, eval, device emulation, and a built-in UI audit. For desktop apps, an accessibility snapshot with refs (`[d3] push button "Save"`) for GTK, Qt and Electron programs, and pixel control for any X11 app.
 - **Human in the loop.** CAPTCHAs and logins are detected, the cursor moves to `needs_human`, a person takes over from the viewer, then hands control back. The agent continues on the same tab and session.
 - **Persistent workspaces.** Freeze, suspend and resume with tabs restored to their owners. Copy-on-write profile forks, checkpoints, TTLs, and memory, CPU, cursor and tab budgets. An unused workspace costs nothing.
 - **Streaming that costs nothing when nobody watches.** H.264 over WebRTC, or WebSocket + WebCodecs through HTTP tunnels, encoded once and fanned out to every viewer. Damage-driven JPEG for light clients. The frame rate follows what the human is doing.
-- **Built for agents.** An MCP server with 52 tools (`agora mcp`), a launcher for Claude Code, Codex or any command with a lean profile and per-cursor token usage, and git worktrees with a port range per subagent.
+- **Built for agents.** An MCP server with 54 tools (`agora mcp`), a launcher for Claude Code, Codex or any command with a lean profile and per-cursor token usage, and git worktrees with a port range per subagent.
 - **Dashboard and Paseo.** An embedded React dashboard and viewer, and a [Paseo](https://paseo.sh) plugin with the live desktop in a panel (it works on mobile) and screenshot cards in the chat.
 
 ## Benchmarks

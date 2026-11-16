@@ -647,6 +647,46 @@ func (m *Manager) LaunchApp(ctx context.Context, id string, spec AppSpec) (*Proc
 	return r.launch(spec)
 }
 
+func (r *Runtime) startProc(command string, args, env []string, logName string) (*exec.Cmd, *os.File, error) {
+	cmd := exec.Command(command, args...)
+	attr := &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
+	r.m.mu.Lock()
+	sandboxed := r.m.ws[r.id] != nil && r.m.ws[r.id].Config.Sandbox
+	r.m.mu.Unlock()
+	if sandboxed {
+		wrap, err := r.sandboxWrap()
+		if err != nil {
+			return nil, nil, err
+		}
+		cmd = exec.Command(wrap[0], append(append(wrap[1:], command), args...)...)
+		attr = sandbox.Attr()
+	} else if r.m.uid != 0 {
+		attr.Credential = &syscall.Credential{Uid: uint32(r.m.uid), Gid: uint32(r.m.gid)}
+	}
+	cmd.Env = env
+	cmd.Dir = filepath.Join(r.m.wsDir(r.id), "home")
+	cgfd, release := r.cgroupFD()
+	defer release()
+	if cgfd > 0 {
+		attr.UseCgroupFD = true
+		attr.CgroupFD = cgfd
+	}
+	cmd.SysProcAttr = attr
+	logf, _ := os.OpenFile(filepath.Join(r.m.wsDir(r.id), "run", logName), os.O_CREATE|os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW, 0600)
+	cmd.Stdout = logf
+	cmd.Stderr = logf
+	if err := cmd.Start(); err != nil {
+		if logf != nil {
+			logf.Close()
+		}
+		return nil, nil, err
+	}
+	if sandboxed {
+		sandbox.WaitSignals(cmd.Process.Pid, 2*time.Second)
+	}
+	return cmd, logf, nil
+}
+
 func (r *Runtime) launch(spec AppSpec) (*Proc, error) {
 	if err := checkAppID(spec.ID); err != nil {
 		return nil, err
@@ -660,41 +700,9 @@ func (r *Runtime) launch(spec AppSpec) (*Proc, error) {
 	if closing {
 		return nil, fmt.Errorf("%w: workspace is stopping", ErrState)
 	}
-	cmd := exec.Command(spec.Command, spec.Args...)
-	attr := &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
-	r.m.mu.Lock()
-	sandboxed := r.m.ws[r.id] != nil && r.m.ws[r.id].Config.Sandbox
-	r.m.mu.Unlock()
-	if sandboxed {
-		wrap, err := r.sandboxWrap()
-		if err != nil {
-			return nil, err
-		}
-		cmd = exec.Command(wrap[0], append(append(wrap[1:], spec.Command), spec.Args...)...)
-		attr = sandbox.Attr()
-	} else if r.m.uid != 0 {
-		attr.Credential = &syscall.Credential{Uid: uint32(r.m.uid), Gid: uint32(r.m.gid)}
-	}
-	cmd.Env = r.appEnv()
-	cmd.Dir = filepath.Join(r.m.wsDir(r.id), "home")
-	cgfd, release := r.cgroupFD()
-	defer release()
-	if cgfd > 0 {
-		attr.UseCgroupFD = true
-		attr.CgroupFD = cgfd
-	}
-	cmd.SysProcAttr = attr
-	logf, _ := os.OpenFile(filepath.Join(r.m.wsDir(r.id), "run", spec.ID+".log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW, 0600)
-	cmd.Stdout = logf
-	cmd.Stderr = logf
-	if err := cmd.Start(); err != nil {
-		if logf != nil {
-			logf.Close()
-		}
+	cmd, logf, err := r.startProc(spec.Command, spec.Args, append(r.appEnv(), r.a11yEnv()...), spec.ID+".log")
+	if err != nil {
 		return nil, err
-	}
-	if sandboxed {
-		sandbox.WaitSignals(cmd.Process.Pid, 2*time.Second)
 	}
 	p := &Proc{Pid: cmd.Process.Pid, App: spec, Started: time.Now(), cmd: cmd, done: make(chan struct{})}
 	r.mu.Lock()

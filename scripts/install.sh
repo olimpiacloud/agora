@@ -82,7 +82,7 @@ have() { command -v "$1" >/dev/null 2>&1; }
 install_deps() {
 	say "Installing dependencies"
 	missing=
-	for p in xvfb libva2 libva-drm2 ca-certificates curl; do
+	for p in xvfb libva2 libva-drm2 dbus-daemon at-spi2-core ca-certificates curl; do
 		dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" || missing="$missing $p"
 	done
 	[ -z "$missing" ] || apt_install $missing
