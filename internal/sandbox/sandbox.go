@@ -27,6 +27,8 @@ var hideVar = []string{"/var/lib", "/var/log", "/var/tmp", "/var/backups", "/var
 
 var rootAttr uint64 = unix.MOUNT_ATTR_RDONLY | unix.MOUNT_ATTR_NOSUID | unix.MOUNT_ATTR_NODEV
 
+var resolvConf = "/etc/resolv.conf"
+
 var devNodes = []string{"null", "zero", "full", "random", "urandom", "tty"}
 
 var devLinks = [][2]string{{"ptmx", "pts/ptmx"}, {"fd", "/proc/self/fd"}, {"stdin", "/proc/self/fd/0"}, {"stdout", "/proc/self/fd/1"}, {"stderr", "/proc/self/fd/2"}}
@@ -216,6 +218,26 @@ func setupRoot(s Spec) error {
 		defer f.Close()
 		srcs[i] = f
 	}
+	ents, err := os.ReadDir("/")
+	if err != nil {
+		return err
+	}
+	var hide []string
+	for _, e := range ents {
+		if !keepTop[e.Name()] && e.IsDir() {
+			hide = append(hide, "/"+e.Name())
+		}
+	}
+	hide = append(hide, hideVar...)
+	hide = append(hide, s.Hide...)
+	var dns *os.File
+	dnsPath := resolverPath(resolvConf, hide)
+	if dnsPath != "" {
+		if dns, err = os.OpenFile(dnsPath, unix.O_PATH|unix.O_CLOEXEC, 0); err != nil {
+			return fmt.Errorf("resolver %s: %w", dnsPath, err)
+		}
+		defer dns.Close()
+	}
 	if err := unix.Mount("", "/", "", unix.MS_REC|unix.MS_PRIVATE, ""); err != nil {
 		return fmt.Errorf("make / private: %w", err)
 	}
@@ -232,18 +254,6 @@ func setupRoot(s Spec) error {
 	if err := unix.MountSetattr(-1, r, unix.AT_RECURSIVE, &unix.MountAttr{Attr_set: rootAttr}); err != nil {
 		return fmt.Errorf("read-only root: %w", err)
 	}
-	ents, err := os.ReadDir("/")
-	if err != nil {
-		return err
-	}
-	var hide []string
-	for _, e := range ents {
-		if !keepTop[e.Name()] && e.IsDir() {
-			hide = append(hide, "/"+e.Name())
-		}
-	}
-	hide = append(hide, hideVar...)
-	hide = append(hide, s.Hide...)
 	for _, h := range hide {
 		if st, err := os.Lstat(r + h); err != nil || !st.IsDir() {
 			continue
@@ -260,8 +270,13 @@ func setupRoot(s Spec) error {
 	}
 	os.Chmod(r+"/tmp", 01777)
 	for i, b := range s.Binds {
-		if err := bind(srcs[i], r+b); err != nil {
+		if err := bind(srcs[i], r+b, unix.MOUNT_ATTR_NOSUID|unix.MOUNT_ATTR_NODEV); err != nil {
 			return fmt.Errorf("bind %s: %w", b, err)
+		}
+	}
+	if dns != nil {
+		if err := bind(dns, r+dnsPath, rootAttr); err != nil {
+			return fmt.Errorf("resolver %s: %w", dnsPath, err)
 		}
 	}
 	if err := os.Chdir(r); err != nil {
@@ -327,7 +342,25 @@ func mountpoint(m mnt) error {
 	return f.Close()
 }
 
-func bind(f *os.File, dst string) error {
+func resolverPath(conf string, hide []string) string {
+	target, err := filepath.EvalSymlinks(conf)
+	if err != nil {
+		return ""
+	}
+	dir := filepath.Dir(target)
+	for _, h := range hide {
+		h = filepath.Clean(h)
+		if dir == h {
+			return target
+		}
+		if strings.HasPrefix(dir, h+"/") {
+			return dir
+		}
+	}
+	return ""
+}
+
+func bind(f *os.File, dst string, attr uint64) error {
 	st, err := f.Stat()
 	if err != nil {
 		return err
@@ -350,7 +383,7 @@ func bind(f *os.File, dst string) error {
 	if err := unix.Mount(src, dst, "", unix.MS_BIND|unix.MS_REC, ""); err != nil {
 		return err
 	}
-	return unix.MountSetattr(-1, dst, unix.AT_RECURSIVE, &unix.MountAttr{Attr_set: unix.MOUNT_ATTR_NOSUID | unix.MOUNT_ATTR_NODEV})
+	return unix.MountSetattr(-1, dst, unix.AT_RECURSIVE, &unix.MountAttr{Attr_set: attr})
 }
 
 func mkdirAll(p string) error {

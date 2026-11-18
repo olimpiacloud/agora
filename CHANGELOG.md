@@ -94,6 +94,7 @@ All notable changes to Agora. The format follows [Keep a Changelog](https://keep
 
 ### Fixed
 
+- Sandboxed workspaces had no DNS on hosts where `/etc/resolv.conf` is a symlink into `/run` (systemd-resolved, the Ubuntu default): the sandbox hides `/run`, so Chrome failed every navigation with `ERR_NAME_NOT_RESOLVED`. The sandbox now binds back, read-only, the directory that holds the real file.
 - The prompt of `full` profile subagents named a tool that does not exist (`wait_events`).
 - A controlling web viewer sent a `noop` on every `control.*` event, which the daemon treated as human input: every agent was locked out for 1.5 s and the stream jumped to 30 fps.
 - Idle suspends are single-flight and skip a runtime that was resumed or used meanwhile, so a queued suspend no longer tears down a freshly resumed workspace.
