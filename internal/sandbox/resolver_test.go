@@ -94,3 +94,34 @@ func TestResolverPath(t *testing.T) {
 		t.Fatalf("dangling link: got %q, want nothing to bind", got)
 	}
 }
+
+func TestCheckResolver(t *testing.T) {
+	if os.Getuid() != 0 {
+		t.Skip("needs root")
+	}
+	if b, err := os.ReadFile(resolvConf); err != nil || !hasNameserver(b) {
+		t.Skipf("host has no usable %s: %v", resolvConf, err)
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckResolver(Wrap(self, Spec{Uid: 65534, Gid: 65534})); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHasNameserver(t *testing.T) {
+	for in, want := range map[string]bool{
+		"nameserver 127.0.0.53\noptions edns0\n": true,
+		"# comment\n  nameserver\t192.0.2.1\n":   true,
+		"search example.com\n":                   false,
+		"# nameserver 192.0.2.1\nnameserver\n":   false,
+		"":                                       false,
+		"cat: /etc/resolv.conf: No such file\n":  false,
+	} {
+		if got := hasNameserver([]byte(in)); got != want {
+			t.Errorf("hasNameserver(%q) = %v, want %v", in, got, want)
+		}
+	}
+}

@@ -40,6 +40,7 @@ type seatLease struct {
 type Runtime struct {
 	m          *Manager
 	id         string
+	dnsErr     string
 	mu         sync.Mutex
 	display    *x11.Display
 	wm         *x11.WM
@@ -416,6 +417,7 @@ func (r *Runtime) Browser(ctx context.Context) (*browser.Browser, error) {
 		if wrap, err = r.sandboxWrap(pdir); err != nil {
 			return nil, err
 		}
+		go r.checkResolver(wrap)
 	}
 	extra, _ := browser.WebGLArgs(cfg.WebGL)
 	extra = append(extra, cfg.BrowserArgs...)

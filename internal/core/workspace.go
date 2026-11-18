@@ -103,6 +103,7 @@ type WorkspaceView struct {
 	Stream    any             `json:"stream,omitempty"`
 	Usage     *WorkspaceUsage `json:"usage,omitempty"`
 	Locks     []Lock          `json:"locks"`
+	DNSError  string          `json:"dns_error,omitempty"`
 }
 
 func (m *Manager) ViewWorkspace(id string) (*WorkspaceView, error) {
@@ -138,6 +139,7 @@ func (m *Manager) ViewWorkspace(id string) (*WorkspaceView, error) {
 		r.brMu.Lock()
 		v.Browser = r.browser != nil
 		r.brMu.Unlock()
+		v.DNSError = r.resolverError()
 	}
 	return v, nil
 }

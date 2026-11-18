@@ -84,6 +84,9 @@ func (m *Manager) OpenTab(ctx context.Context, ws, cursorID string, req OpenTabR
 	}
 	m.Bus.Publish("browser.tab.opened", ws, owner, map[string]any{"target": tab.TargetID, "url": req.URL, "isolated": req.Isolated})
 	res := map[string]any{"target": tab.TargetID, "url": req.URL, "context": tab.ContextID}
+	if msg := r.resolverError(); msg != "" {
+		res["dns_error"] = msg
+	}
 	if req.Observe {
 		octx, cancel := tab.DialogContext(ctx)
 		if tab.Dialog() == nil {
@@ -298,7 +301,7 @@ func (m *Manager) TabDo(ctx context.Context, ws, cursorID, target string, a TabA
 	}
 	switch a.Action {
 	case "navigate":
-		err = tab.Navigate(ctx, a.URL, a.Wait, timeout)
+		err = r.dnsHint(tab.Navigate(ctx, a.URL, a.Wait, timeout))
 	case "back":
 		err = tab.Back(ctx)
 	case "forward":
