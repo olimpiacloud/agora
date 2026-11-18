@@ -88,7 +88,7 @@ jobs:
         run: |
           set -o pipefail
           sudo env "PATH=$PATH" go test -v -count=1 \
-            -run 'TestPrepareWSDir|TestWorktreeRefusesReposNotOwnedByDaemon|TestXUserXvfbAttachesShm|TestBrowserSemantic|TestHelperDropsPrivileges|TestHelperJoinsNetworkNamespace' \
+            -run 'TestPrepareWSDir|TestWorktreeRefusesReposNotOwnedByDaemon|TestXUserXvfbAttachesShm|TestBrowserSemantic|TestHelperDropsPrivileges|TestHelperJoinsNetworkNamespace|TestHelperSeesHostResolver|TestCheckResolver' \
             ./internal/core/ ./internal/x11/ ./internal/browser/ ./internal/sandbox/ 2>&1 | tee privileged-unit.log
       - name: Sandbox e2e tests as root
         run: |
@@ -98,7 +98,7 @@ jobs:
             ./e2e/ 2>&1 | tee privileged-e2e.log
       - name: None of them may skip
         run: |
-          for t in TestPrepareWSDir TestWorktreeRefusesReposNotOwnedByDaemon TestXUserXvfbAttachesShm TestBrowserSemantic TestHelperDropsPrivileges TestHelperJoinsNetworkNamespace TestSandboxedWorkspace TestWorkspacesAreSandboxedByDefault TestExperimentalNetns TestSoftwareWebGLInSandbox; do
+          for t in TestPrepareWSDir TestWorktreeRefusesReposNotOwnedByDaemon TestXUserXvfbAttachesShm TestBrowserSemantic TestHelperDropsPrivileges TestHelperJoinsNetworkNamespace TestHelperSeesHostResolver TestCheckResolver TestSandboxedWorkspace TestWorkspacesAreSandboxedByDefault TestExperimentalNetns TestSoftwareWebGLInSandbox; do
             if ! grep -q -- "--- PASS: $t " privileged-unit.log privileged-e2e.log; then
               echo "::error::$t did not pass (skipped, renamed or failed)"
               exit 1
