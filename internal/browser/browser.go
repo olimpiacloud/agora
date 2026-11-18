@@ -116,7 +116,7 @@ func Launch(ctx context.Context, o LaunchOptions) (*Browser, error) {
 	if o.Uid != 0 {
 		os.Lchown(o.UserDataDir, int(o.Uid), int(o.Gid))
 	}
-	disableTranslate(o.UserDataDir, o.Uid, o.Gid)
+	fixPrefs(o.UserDataDir, o.Uid, o.Gid)
 	if lock, err := os.Readlink(filepath.Join(o.UserDataDir, "SingletonLock")); err == nil {
 		parts := strings.Split(lock, "-")
 		if len(parts) > 1 {
@@ -575,7 +575,7 @@ func (b *Browser) checkChallenge(targetID string) {
 	}()
 }
 
-func disableTranslate(dir string, uid, gid uint32) {
+func fixPrefs(dir string, uid, gid uint32) {
 	p := filepath.Join("Default", "Preferences")
 	prefs := map[string]any{}
 	if b, err := safefs.ReadFileBeneath(dir, p); err == nil {
@@ -589,11 +589,19 @@ func disableTranslate(dir string, uid, gid uint32) {
 	if tr == nil {
 		tr = map[string]any{}
 	}
+	ss, _ := prefs["session"].(map[string]any)
+	if ss == nil {
+		ss = map[string]any{}
+	}
 	if v, ok := tr["enabled"].(bool); ok && !v {
-		return
+		if r, ok := ss["restore_on_startup"].(float64); ok && r == 1 {
+			return
+		}
 	}
 	tr["enabled"] = false
 	prefs["translate"] = tr
+	ss["restore_on_startup"] = 1
+	prefs["session"] = ss
 	b, err := json.Marshal(prefs)
 	if err != nil {
 		return

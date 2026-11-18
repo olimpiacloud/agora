@@ -370,3 +370,25 @@ func TestSoftwareWebGL(t *testing.T) {
 	}
 	t.Logf("software: %s", r)
 }
+
+func TestFixPrefsKeepsSessionCookies(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(dir+"/Default", 0700)
+	os.WriteFile(dir+"/Default/Preferences", []byte(`{"session":{"restore_on_startup":5,"startup_urls":["https://a.test"]},"other":1}`), 0600)
+	fixPrefs(dir, 0, 0)
+	b, err := os.ReadFile(dir + "/Default/Preferences")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p struct {
+		Session   map[string]any `json:"session"`
+		Translate map[string]any `json:"translate"`
+		Other     int            `json:"other"`
+	}
+	if err := json.Unmarshal(b, &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.Session["restore_on_startup"] != float64(1) || p.Session["startup_urls"] == nil || p.Translate["enabled"] != false || p.Other != 1 {
+		t.Fatalf("prefs = %s", b)
+	}
+}
